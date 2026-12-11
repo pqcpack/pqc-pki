@@ -1,0 +1,9 @@
+# Prevent accidental commits of private keys, dev PKI stores, audit logs, and binaries
+pki/
+bin/
+.env
+*.key.pem
+*.csr.pem
+*.crt.pem
+*-chain.pem
+*.jsonl

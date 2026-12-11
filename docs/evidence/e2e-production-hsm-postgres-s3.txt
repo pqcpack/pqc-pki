@@ -1,0 +1,168 @@
+go version go1.27.4 linux/amd64
+Using slot 0 with a present token (0x0)
+
+=== operator keys + access policy
+Operator key generated
+  Operator:    alice
+  Algorithm:   ML-DSA-65
+  Fingerprint: 1a1362c5357acdb69c5fa9e62d1545afbeda0491ba5e5645893a6b017adcbdb7
+Operator key generated
+  Operator:    bob
+  Algorithm:   ML-DSA-65
+  Fingerprint: 58a338ac326c17f3209e561245b4d0e32ff3e855712f965b1fdae9ae62a4cc96
+Operator key generated
+  Operator:    carol
+  Algorithm:   ML-DSA-65
+  Fingerprint: b911a4c5337fa8533e11baaec70248afb2bafc2cd3a700febaa8b4d47b4c13d0
+Access policy installed
+  Path:        /tmp/e2e/pki/access/policy.json
+  Serial:      1
+  Policy hash: sha256:c4edf384dda9013a22b529e5d39814fe58a4a8e8a11c848ab76b8230de8b2898
+  Operators:   3
+  Record the policy hash in the ceremony log; every later change needs access.policy-update approvals.
+
+=== Root init in HSM (production profile, 2-of-N approvals)
+denied as expected: error: authorize: root.init: 0 of 2 required distinct operator approvals (eligible: alice, bob): access denied by CA access-control policy
+WARNING: Creating a Root CA establishes a cryptographic trust anchor. Root CA replacement changes trust across all relying parties.
+Initialized Offline Root CA
+  Authorized By:         alice+bob
+  Subject:               CN=HSM Root,O=IntelliDiode
+  Issuer:                CN=HSM Root,O=IntelliDiode
+  Serial Number:         7d5c215b9de8437ff585fe338389ae17
+  Algorithm:             ML-DSA-87
+  Cert SHA-256:          272fd2f31f7baf988e2ceeb14247e2edd78ecc56f5726f0ff9951e76f431eaad
+  Key SHA-256:           0fc1ac07c877169c38ae7b394b37eb604d9b964944abffe91abdede3e8a16898
+  Not Before (UTC):      2026-12-10T18:57:23Z
+  Not After (UTC):       2036-12-07T18:57:23Z
+  Trust Posture:         Private trust anchor (NOT automatically trusted until installed)
+Exported Root CA certificate 7d5c215b9de8437ff585fe338389ae17 (ML-DSA-87) to /tmp/e2e/out/root.pem
+
+=== Intermediate in HSM
+Initialized Intermediate CA Key Pair
+  Key ID:                intermediate-ca
+  Algorithm:             ML-DSA-65
+  Fingerprint (SHA-256): 3ed57d5cca309efd794864a5abde96ecaf3bb8501cf00aad71cb03859f3ec96f
+  Storage Backend:       hsm (hsm-non-exportable)
+Created Intermediate CA CSR
+  Subject:               CN=HSM Issuing CA,O=IntelliDiode
+  Algorithm:             ML-DSA-65
+  CSR SHA-256:           6b8e340292ae0071d7c98cdcc1762aecbea0678da4ebfd313ba0cdff31e97b1e
+  Written To:            /tmp/e2e/out/inter.csr
+Signed Intermediate CA Certificate (CN=HSM Root,O=IntelliDiode -> CN=HSM Issuing CA,O=IntelliDiode)
+  Serial Number:         23d99cee4e17ae3b49d4d62f4b193d7c
+  Subject Key Algorithm: ML-DSA-65
+  Issuer Sig Algorithm:  ML-DSA-87
+  Cert SHA-256:          7e57373b6b7de2f77ec8211ca1c845a3715b1b9cfaebb1503da2b14741a65c60
+  Written To:            /tmp/e2e/out/inter.pem
+Imported Intermediate CA Certificate
+  Subject:               CN=HSM Issuing CA,O=IntelliDiode
+  Issuer:                CN=HSM Root,O=IntelliDiode
+  Serial Number:         23d99cee4e17ae3b49d4d62f4b193d7c
+  Subject Key Algorithm: ML-DSA-65
+  Issuer Sig Algorithm:  ML-DSA-87
+  Cert SHA-256:          7e57373b6b7de2f77ec8211ca1c845a3715b1b9cfaebb1503da2b14741a65c60
+
+=== Leaf key in HSM, issuance with RA approval
+Created Leaf Endpoint Key & CSR
+  Key ID:                svc.intellidiode.local
+  Subject:               CN=svc.intellidiode.local
+  Algorithm:             ML-DSA-65
+  CSR SHA-256:           d7e804990fc893605b33b49f14b4f0d54ee28661e1c3c8a4c20f2a1bcaca94c1
+  CSR Written To:        /tmp/e2e/out/leaf.csr
+Issued Leaf Certificate
+  Certificate ID:        svc
+  Profile:               server
+  Subject:               CN=svc.intellidiode.local
+  Issuer:                CN=HSM Issuing CA,O=IntelliDiode
+  Serial Number:         427e7e40fb53acb839679b106bf41772
+  Subject Key Algorithm: ML-DSA-65
+  Issuer Sig Algorithm:  ML-DSA-65
+  Cert SHA-256:          c7be24c8e3c368d7b351f81a44ca1b54256ab2cf7317d886829777b73f591d8b
+  Written To:            /tmp/e2e/out/leaf.pem
+
+=== OpenSSL independent chain verification
+/tmp/e2e/out/leaf.pem: OK
+
+=== CRLs + OpenSSL CRL checking (good)
+Signed CRL #1
+  Entries:      0
+  This Update:  2026-12-10T18:57:24Z
+  Next Update:  2027-03-10T18:57:24Z
+  Written To:   /tmp/e2e/pki/root/crl/root-ca.crl (DER) and .pem
+Signed CRL #1
+  Entries:      0
+  This Update:  2026-12-10T18:57:24Z
+  Next Update:  2026-12-17T18:57:24Z
+  Written To:   /tmp/e2e/pki/intermediate/crl/intermediate-ca.crl (DER) and .pem
+verify OK
+/tmp/e2e/out/leaf.pem: OK
+
+=== Delegated OCSP responder: own HSM key + short-lived ocsp-signer certificate (RFC 6960 4.2.2.2)
+Created Leaf Endpoint Key & CSR
+  Key ID:                ocsp-responder
+  Subject:               CN=HSM OCSP Responder
+  Algorithm:             ML-DSA-65
+  CSR SHA-256:           686791e5d7ee2528cfa765e023a7d3d3225459684f5b09b810ee0b2f7253d2e4
+  CSR Written To:        /tmp/e2e/out/ocsp.csr
+Issued Leaf Certificate
+  Certificate ID:        ocsp-responder-1
+  Profile:               ocsp-signer
+  Subject:               CN=HSM OCSP Responder
+  Issuer:                CN=HSM Issuing CA,O=IntelliDiode
+  Serial Number:         53becaee983211317137475c2e9f9e9f
+  Subject Key Algorithm: ML-DSA-65
+  Issuer Sig Algorithm:  ML-DSA-65
+  Cert SHA-256:          1d3b2113d2ce88e9896f00219db2d591c2c47e860c75c4d5e5557df8549d8591
+  Written To:            /tmp/e2e/out/ocsp-responder.pem
+            Not After : Jan  9 18:57:24 2027 GMT
+                Digital Signature
+                OCSP Signing
+            OCSP No Check: 
+denied as expected: error: production_profile: the production profile requires a delegated OCSP responder (--responder-cert/--responder-key-id): the network-facing responder must not hold the Intermediate CA key: certificate policy violation
+OCSP responder for CN=HSM Issuing CA,O=IntelliDiode listening on http://127.0.0.1:18080/
+  Signing with: delegated responder CN=HSM OCSP Responder, serial 53becaee983211317137475c2e9f9e9f, valid until 2027-01-09T18:57:24Z
+Intermediate CA key accesses before/after responder start: 5/5 (unchanged)
+    Responder Id: D0E4D2962962FB8E05E3D625073976F9F286AE91
+    Cert Status: good
+    Next Update: Dec 10 19:57:24 2026 GMT
+        Subject: CN=HSM OCSP Responder
+V8b9pnxH7T2/Response verify OK
+	Next Update: Dec 10 19:57:24 2026 GMT
+
+=== Revoke leaf (ca-operator), republish CRL, re-check with OpenSSL and pqc-pki
+Revoked certificate 427e7e40fb53acb839679b106bf41772 (reason keyCompromise) at 2026-12-10T18:57:24Z by alice
+OCSP reflects this immediately; publish a new CRL: pqc-pki intermediate crl
+Response verify OK
+/tmp/e2e/out/leaf.pem: revoked
+	This Update: Dec 10 18:57:24 2026 GMT
+	Next Update: Dec 10 19:57:24 2026 GMT
+	Reason: keyCompromise
+	Revocation Time: Dec 10 18:57:24 2026 GMT
+Signed CRL #2
+  Entries:      1
+  This Update:  2026-12-10T18:57:25Z
+  Next Update:  2026-12-17T18:57:25Z
+  Written To:   /tmp/e2e/pki/intermediate/crl/intermediate-ca.crl (DER) and .pem
+error 23 at 0 depth lookup: certificate revoked
+error: revocation check failed (fail-closed): check_revocation: certificate 427e7e40fb53acb839679b106bf41772 revoked at 2026-12-10T18:57:24Z (reason keyCompromise): certificate revoked
+
+=== Key protection: no private key material on disk; token objects non-extractable
+no private key files under /tmp/e2e/pki
+Private Key Object; ML-DSA-87
+  label:      root-ca
+  Access:     sensitive, always sensitive, never extractable, local
+Private Key Object; ML-DSA-65
+  label:      intermediate-ca
+  Access:     sensitive, always sensitive, never extractable, local
+Private Key Object; ML-DSA-65
+  label:      svc.intellidiode.local
+  Access:     sensitive, always sensitive, never extractable, local
+Private Key Object; ML-DSA-65
+  label:      ocsp-responder
+  Access:     sensitive, always sensitive, never extractable, local
+Audit hash chain verified: 56 records (/tmp/e2e/pki/audit/audit.jsonl)
+
+=== Remote WORM audit: status and read-back verification
+Audit forwarding to s3-object-lock: 56 local, 56 forwarded, 0 pending
+Remote write-once copies match the local log: 56 records
+E2E-HSM-OK

@@ -1,0 +1,65 @@
+### Phase 1: build production state
+Using slot 0 with a present token (0x0)
+
+=== operators + policy
+
+=== Root + Intermediate (HSM, dual control)
+WARNING: Creating a Root CA establishes a cryptographic trust anchor. Root CA replacement changes trust across all relying parties.
+Exported Root CA certificate 688f842d94ed55b76d9570a7811de1e1 (ML-DSA-87) to /home/runner/dr/out/root.pem
+
+=== issue 3 leaves, revoke #2, publish CRLs
+
+=== delegated OCSP responder key (HSM) + ocsp-signer certificate
+Audit forwarding to s3-object-lock: 70 local, 70 forwarded, 0 pending
+audit_records_before=70
+crl_number_before=1
+SETUP-OK
+
+### Phase 2: backup
+backup_seconds=0.2
+total 228
+-rw-rw-r-- 1 vinodb vinodb    238 Dec 11 00:28 MANIFEST.sha256
+-rw-rw-r-- 1 vinodb vinodb  45753 Dec 11 00:28 hsm-token.tgz
+-rw-rw-r-- 1 vinodb vinodb   5774 Dec 11 00:28 ledger.dump
+-rw-rw-r-- 1 vinodb vinodb 170301 Dec 11 00:28 pki-files.tgz
+
+### Phase 3: disaster (token, CA files and ledger destroyed)
+Using slot 0 with a present token (0x0)
+confirmed: no CA keys, no CA files, no ledger
+
+### Phase 4: restore
+hsm-token.tgz: OK
+pki-files.tgz: OK
+ledger.dump: OK
+restore_seconds=0.1
+
+### Phase 5: verify continuity
+
+=== trust anchors and CA keys usable after restore
+Root CA Verification PASSED
+  Expected Key Matched:  true
+Intermediate CA Verification PASSED
+
+=== revocation state survived (delegated OCSP responder, restored key + ledger)
+  Signing with: delegated responder CN=DR OCSP Responder, serial 7add82b202bdab423883fdb072d48cb8, valid until 2027-01-09T18:58:08Z
+/home/runner/dr/out/svc2.pem: revoked
+/home/runner/dr/out/svc1.pem: good
+
+=== consumed approvals stay consumed (replay after restore)
+approval replay detected (nonce already consumed)
+
+=== first new issuance after restore (RTO end-point)
+new serial 6526411b62db323e1551d1c462d311b8 not in pre-disaster ledger
+/home/runner/dr/out/svc4.pem: OK
+
+=== CRL numbering continues monotonically
+crl_number before=1 after=2
+
+=== audit continuity (local chain + remote WORM copy)
+Audit hash chain verified: 89 records (/home/runner/dr/pki/audit/audit.jsonl)
+Audit forwarding to s3-object-lock: 89 local, 89 forwarded, 0 pending
+Remote write-once copies match the local log: 89 records
+verify_phase_to_first_issuance_seconds=1.3
+VERIFY-OK
+RTO_seconds_restore_start_to_first_issuance=1.9
+DR-DRILL-OK
