@@ -1,4 +1,4 @@
-# IntelliDiode PQC-PKI
+# PQC-PKI
 
 Enterprise Post-Quantum Cryptography Public Key Infrastructure (PQC-PKI) written in Go `1.27+` (toolchain pinned to go1.27.4) using NIST FIPS 204 **ML-DSA** (`ML-DSA-44`, `ML-DSA-65`, `ML-DSA-87`) via the Go standard library (`crypto/mldsa`, `crypto/x509`) with zero third-party Go dependencies in the main module (the optional PostgreSQL build in `deploy/pqc-pki-postgres` adds `pgx`).
 
