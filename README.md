@@ -1,9 +1,7 @@
 # PQC-PKI
 
 Enterprise Post-Quantum Cryptography Public Key Infrastructure (PQC-PKI) written in Go `1.27+` (toolchain pinned to go1.27.4) using NIST FIPS 204 **ML-DSA** (`ML-DSA-44`, `ML-DSA-65`, `ML-DSA-87`) via the Go standard library (`crypto/mldsa`, `crypto/x509`) with zero third-party Go dependencies in the main module (the optional PostgreSQL build in `deploy/pqc-pki-postgres` adds `pgx`).
-
-> **Production Status: NOT PRODUCTION READY**
->
+> 
 > Milestones 1–4 deliver the three-tier PKI (`Root CA → Intermediate CA → Leaf`). A later hardening round added:
 >
 > - PKCS#11 HSM keys;
@@ -128,6 +126,20 @@ pqc-pki audit forward
 pqc-pki audit status          # exit code 4 while records are pending
 pqc-pki audit verify-remote
 ```
+
+### Web GUI Control Plane
+
+Launch the embedded local administration Web GUI to run any `pqc-pki` CLI command (guided forms, raw CLI editor, OCSP responder lifecycle, live PKI status, and structured JSON/terminal output):
+
+```bash
+# Default loopback listener (http://127.0.0.1:8090/)
+./bin/pqc-pki web --dir ./pki
+
+# Custom port or remote access with token authentication
+./bin/pqc-pki web --listen 127.0.0.1:9090 --token "$PQC_PKI_WEB_TOKEN"
+```
+
+Non-loopback bindings fail closed unless `--allow-remote` is supplied alongside token authentication, and private-key PEM blocks are scrubbed before any HTTP response or execution history record is serialized.
 
 ## Build & Test Verification
 

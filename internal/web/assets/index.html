@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="pqc-pki-csrf" content="{{.CSRFToken}}">
+  <meta name="pqc-pki-auth-required" content="{{.AuthRequired}}">
+  <title>IntelliDiode PQC-PKI Console</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <div id="login-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="login-title">
+    <div class="login-card">
+      <div class="brand-mark">ML-DSA · FIPS 204</div>
+      <h2 id="login-title">Operator Authentication Required</h2>
+      <p class="muted">Enter the access token printed by <code>pqc-pki web</code> to unlock the control plane.</p>
+      <form id="login-form">
+        <label class="field-label" for="login-token">Access Token</label>
+        <input id="login-token" type="password" autocomplete="current-password" placeholder="Paste bearer token..." required>
+        <div id="login-error" class="error-banner hidden"></div>
+        <button type="submit" class="btn btn-primary btn-full">Authenticate</button>
+      </form>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="logo-badge">PQ</div>
+      <div>
+        <div class="app-title">IntelliDiode PQC-PKI <span class="sub-tag">CLI Control Plane</span></div>
+        <div class="app-subtitle">NIST FIPS 204 ML-DSA Three-Tier PKI · Zero Private-Key HTTP Exposure</div>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <label class="dir-box" title="Active --dir workspace path applied as default override">
+        <span>--dir</span>
+        <input id="workspace-dir" type="text" value="./pki" spellcheck="false">
+      </label>
+      <button id="refresh-status-btn" type="button" class="btn btn-secondary btn-sm">Refresh</button>
+      <span id="backend-pill" class="pill pill-warn">Backend: --</span>
+      <span id="profile-pill" class="pill pill-neutral">Profile: --</span>
+      <button id="ocsp-pill-btn" type="button" class="pill pill-neutral" title="Click to inspect or stop OCSP responder">OCSP: Stopped</button>
+      <button id="logout-btn" type="button" class="btn btn-secondary btn-sm hidden">Lock</button>
+    </div>
+  </header>
+
+  <section class="status-strip" aria-label="Workspace PKI Status">
+    <article class="status-card" id="card-root">
+      <div class="status-head">
+        <span class="status-title">Role A · Root CA</span>
+        <span id="root-badge" class="badge badge-muted">Uninitialized</span>
+      </div>
+      <div id="root-summary" class="status-body">No Root CA certificate loaded.</div>
+    </article>
+
+    <article class="status-card" id="card-inter">
+      <div class="status-head">
+        <span class="status-title">Role B · Intermediate CA</span>
+        <span id="inter-badge" class="badge badge-muted">Pending</span>
+      </div>
+      <div id="inter-summary" class="status-body">No Intermediate CA key/certificate loaded.</div>
+    </article>
+
+    <article class="status-card" id="card-policy">
+      <div class="status-head">
+        <span class="status-title">Keys &amp; RBAC Quorum</span>
+        <span id="policy-badge" class="badge badge-muted">0 Keys</span>
+      </div>
+      <div id="policy-summary" class="status-body">No access policy installed.</div>
+    </article>
+
+    <article class="status-card" id="card-audit">
+      <div class="status-head">
+        <span class="status-title">Hash-Chained Audit</span>
+        <span id="audit-badge" class="badge badge-muted">Empty</span>
+      </div>
+      <div id="audit-summary" class="status-body">No audit log records yet.</div>
+    </article>
+  </section>
+
+  <section class="workflow-bar" aria-label="Three-Tier Guided Workflow">
+    <span class="workflow-label">3-Tier Quick Flow:</span>
+    <div id="workflow-steps" class="workflow-steps"></div>
+  </section>
+
+  <div class="workspace-grid">
+    <aside class="sidebar" aria-label="CLI Commands">
+      <div class="sidebar-search">
+        <input id="cmd-search" type="search" placeholder="Search 36 CLI commands..." autocomplete="off">
+      </div>
+      <nav id="cmd-nav" class="cmd-nav"></nav>
+    </aside>
+
+    <main class="main-pane">
+      <section class="panel command-panel">
+        <div class="panel-header">
+          <div>
+            <div class="cmd-heading-row">
+              <h1 id="active-cmd-title">Select a CLI Command</h1>
+              <span id="active-cmd-role" class="badge badge-info"></span>
+              <span id="active-cmd-approval" class="badge badge-warn hidden">Supports Quorum Approval</span>
+              <span id="active-cmd-daemon" class="badge badge-accent hidden">Background Daemon</span>
+            </div>
+            <p id="active-cmd-desc" class="muted"></p>
+          </div>
+          <div class="header-actions">
+            <label class="toggle-chip" title="Toggle between guided flag form and editable CLI argument line">
+              <input id="raw-mode-toggle" type="checkbox">
+              <span>Raw CLI Mode</span>
+            </label>
+          </div>
+        </div>
+
+        <form id="command-form" class="command-form">
+          <div id="form-fields" class="form-grid"></div>
+
+          <div id="advanced-wrapper" class="advanced-section hidden">
+            <button id="toggle-advanced-btn" type="button" class="accordion-btn" aria-expanded="false">
+              <span>Common Overrides &amp; M-of-N Approvals</span>
+              <span id="advanced-count" class="muted"></span>
+            </button>
+            <div id="advanced-fields" class="form-grid hidden"></div>
+          </div>
+
+          <div id="raw-editor-box" class="raw-editor hidden">
+            <label class="field-label" for="raw-command-input">Editable CLI Invocation (validated against allowed pqc-pki subcommands — never shell-interpreted)</label>
+            <textarea id="raw-command-input" rows="2" spellcheck="false" placeholder="pqc-pki root inspect --json"></textarea>
+          </div>
+
+          <div class="preview-bar">
+            <div class="preview-label">CLI Preview</div>
+            <pre id="cli-preview" class="cli-preview"></pre>
+          </div>
+
+          <div class="action-row">
+            <button id="execute-btn" type="submit" class="btn btn-primary">Execute Command</button>
+            <button id="stop-ocsp-btn" type="button" class="btn btn-danger hidden">Stop OCSP Responder</button>
+            <button id="copy-cli-btn" type="button" class="btn btn-secondary">Copy CLI</button>
+            <button id="reset-form-btn" type="button" class="btn btn-secondary">Reset Flags</button>
+            <span class="shortcut-hint muted">Ctrl+Enter to run</span>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel result-panel">
+        <div class="result-header">
+          <div class="result-meta">
+            <span class="result-heading">Execution Result</span>
+            <span id="result-exit-badge" class="badge badge-muted">Idle</span>
+            <span id="result-duration" class="muted"></span>
+            <span id="result-timestamp" class="muted"></span>
+          </div>
+          <div class="tab-bar" role="tablist">
+            <button type="button" class="tab-btn active" data-tab="terminal">Terminal Output</button>
+            <button type="button" class="tab-btn" data-tab="json">Structured JSON</button>
+            <button type="button" class="tab-btn" data-tab="inventory">Workspace Inventory</button>
+            <button type="button" class="tab-btn" data-tab="daemon">OCSP Daemon</button>
+          </div>
+        </div>
+
+        <div id="result-cmd-banner" class="result-cmd-banner hidden"></div>
+
+        <div id="tab-terminal" class="tab-pane active">
+          <div class="stream-toolbar">
+            <span class="muted">Standard Output &amp; Diagnostics (private keys are strictly scrubbed)</span>
+            <button id="copy-output-btn" type="button" class="btn btn-secondary btn-xs">Copy Output</button>
+          </div>
+          <div id="stdout-block" class="output-block">
+            <div class="stream-label">stdout</div>
+            <pre id="result-stdout" class="terminal-pre">Select a command above and click "Execute Command".</pre>
+          </div>
+          <div id="stderr-block" class="output-block hidden">
+            <div class="stream-label stderr-label">stderr / warnings</div>
+            <pre id="result-stderr" class="terminal-pre stderr-pre"></pre>
+          </div>
+        </div>
+
+        <div id="tab-json" class="tab-pane hidden">
+          <div class="stream-toolbar">
+            <span class="muted">Parsed JSON output (tip: enable --json flag on supported commands)</span>
+            <button id="copy-json-btn" type="button" class="btn btn-secondary btn-xs">Copy JSON</button>
+          </div>
+          <pre id="result-json" class="terminal-pre json-pre">No JSON payload for this execution.</pre>
+        </div>
+
+        <div id="tab-inventory" class="tab-pane hidden">
+          <div id="inventory-content" class="inventory-grid"></div>
+        </div>
+
+        <div id="tab-daemon" class="tab-pane hidden">
+          <div class="daemon-toolbar">
+            <div>
+              <strong>OCSP Responder Status:</strong>
+              <span id="daemon-state-text" class="muted">Stopped</span>
+            </div>
+            <div class="daemon-actions">
+              <button id="refresh-ocsp-btn" type="button" class="btn btn-secondary btn-xs">Poll Logs</button>
+              <button id="stop-ocsp-panel-btn" type="button" class="btn btn-danger btn-xs">Stop Responder</button>
+            </div>
+          </div>
+          <pre id="daemon-logs" class="terminal-pre">No OCSP daemon output yet.</pre>
+        </div>
+      </section>
+    </main>
+
+    <aside class="history-pane" aria-label="Execution History">
+      <div class="history-header">
+        <span>Recent Runs</span>
+        <span id="history-count" class="badge badge-muted">0</span>
+      </div>
+      <div id="history-list" class="history-list">
+        <div class="empty-note">No commands run yet.</div>
+      </div>
+    </aside>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

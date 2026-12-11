@@ -34,7 +34,8 @@ Last Audited: Cross-Check Audit Pass (Logic, Deduplication, CPU, Memory, Races)
 - **`internal/audit/audit.go`**: `AuditEvent` (with SHA-256 `PrevHash` / `EventHash` tamper-evident chaining), `NewEvent`, `JSONLineLogger`, `FileLogger`, `MemoryLogger`, `NopLogger`, `VerifyAuditLogFile` (streaming).
 - **`internal/certificate/profile.go`**: `DefaultRootProfile`, `DefaultIntermediateProfile`, `SupportedLeafProfiles`, `DefaultLeafProfile` (backed by single `leafProfileSpecs` map), `ParseValidity`, `(CertificateProfile).Validate`, `(CertificateProfile).ValidateCompatibility`.
 - **`internal/filesystem/fs.go`**: `ValidateIdentifier`, `SanitizeIdentifier`, `ResolveSafePath`, `EnsureDir`, `CheckPrivateDirPermissions`, `CheckPrivateFilePermissions`, `CheckPrivateOpenedFile`, `OpenRegularFile`, `ReadRegularFile`, `WriteFileAtomic`.
-- **`cmd/pqc-pki/`**: `registerCommonFlags`, `openAuditor`, `openKeyManagerAtDir`, `warnDevBackend`, `writeExportFile`, `writeExportFileWithPerm`, `readRegularCLIFile`, `resolveAuthorizedBy`, `parseAlgorithmList`, `stringListFlag`, `writeJSON`.
+- **`internal/cli/`**: `registerCommonFlags`, `openAuditor`, `openKeyManagerAtDir`, `warnDevBackend`, `writeExportFile`, `writeExportFileWithPerm`, `readRegularCLIFile`, `resolveAuthorizedBy`, `parseAlgorithmList`, `stringListFlag`, `writeJSON`, `runWebCommand`.
+- **`internal/web/`**: `Catalog` (derived dynamically from `pqcmldsa.SupportedAlgorithms`, `certificate.SupportedLeafProfiles`, `authz.AllActions`, `revocation.SupportedReasons`), `BuildArgs`, `ValidateInvocation`, `SplitCLIArgs`, `ScrubPrivateKeys`, `Runner`, `InspectWorkspace`, `NewServer`.
 
 ## 3. Milestone 4 Final Audit Results
 

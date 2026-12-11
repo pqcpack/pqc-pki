@@ -12,6 +12,7 @@ import (
 	"math/big"
 	"os"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -53,6 +54,21 @@ func (r Reason) String() string {
 		return n
 	}
 	return fmt.Sprintf("reason(%d)", int(r))
+}
+
+// SupportedReasons returns canonical RFC 5280 reason names supported by this PKI
+// ordered deterministically by CRLReason code.
+func SupportedReasons() []string {
+	codes := make([]int, 0, len(reasonNames))
+	for r := range reasonNames {
+		codes = append(codes, int(r))
+	}
+	sort.Ints(codes)
+	out := make([]string, 0, len(codes))
+	for _, c := range codes {
+		out = append(out, reasonNames[Reason(c)])
+	}
+	return out
 }
 
 // ParseReason accepts RFC 5280 names (case-insensitive) or numeric codes.

@@ -57,6 +57,8 @@ func dispatch(args []string, stdout, stderr io.Writer) int {
 		return runAccessCommand(args[1:], stdout, stderr)
 	case "audit":
 		return runAuditCommand(args[1:], stdout, stderr)
+	case "web", "ui":
+		return runWebCommand(args[1:], stdout, stderr)
 	default:
 		fmt.Fprintf(stderr, "error: unknown command %q\n\n", args[0])
 		printRootUsage(stderr)
@@ -76,6 +78,7 @@ func printRootUsage(w io.Writer) {
 	fmt.Fprintln(w, "  pqc-pki operator <keygen|approve> [flags]")
 	fmt.Fprintln(w, "  pqc-pki access <init|show|update|digest> [flags]")
 	fmt.Fprintln(w, "  pqc-pki audit <verify|forward|status|verify-remote> [flags]")
+	fmt.Fprintln(w, "  pqc-pki web [--listen 127.0.0.1:8090] [--dir ./pki] [flags]")
 	fmt.Fprintln(w, "")
 	fmt.Fprintln(w, "Key Subcommands:")
 	fmt.Fprintln(w, "  generate       Generate a new ML-DSA key pair")
